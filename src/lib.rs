@@ -8,8 +8,6 @@ use std::{
 
 use anyhow::{Context, Result, anyhow};
 use serde::{Deserialize, Serialize};
-use serde_repr::{Deserialize_repr, Serialize_repr};
-use tracing::{debug, error, info, level_filters::LevelFilter, warn};
 use windows::{
     Win32::{
         Foundation::{HINSTANCE, HMODULE},
@@ -26,6 +24,8 @@ use windows::{
     core::{HSTRING, w},
 };
 
+use crate::logging::{LogLevel, debug, error, info, set_max_level, warn};
+
 const DLL_NAME: &str = cfg_select! {
     feature = "dsound" => "dsound.dll",
     _ => "dinput8.dll",
@@ -39,43 +39,7 @@ const OVERRIDE_DLL_NAME: &str = cfg_select! {
 #[allow(non_snake_case)]
 mod exports;
 
-#[derive(Serialize_repr, Deserialize_repr, PartialEq, Debug, Default, Clone, Copy)]
-#[repr(u8)]
-enum LogLevel {
-    Off = 0,
-    Error = 1,
-    Warn = 2,
-    #[default]
-    Info = 3,
-    Debug = 4,
-    Trace = 5,
-}
-
-impl LogLevel {
-    fn as_str(&self) -> &str {
-        match self {
-            LogLevel::Off => "OFF",
-            LogLevel::Error => "ERROR",
-            LogLevel::Warn => "WARN",
-            LogLevel::Info => "INFO",
-            LogLevel::Debug => "DEBUG",
-            LogLevel::Trace => "TRACE",
-        }
-    }
-}
-
-impl From<LogLevel> for LevelFilter {
-    fn from(value: LogLevel) -> Self {
-        match value {
-            LogLevel::Off => LevelFilter::OFF,
-            LogLevel::Error => LevelFilter::ERROR,
-            LogLevel::Warn => LevelFilter::WARN,
-            LogLevel::Info => LevelFilter::INFO,
-            LogLevel::Debug => LevelFilter::DEBUG,
-            LogLevel::Trace => LevelFilter::TRACE,
-        }
-    }
-}
+mod logging;
 
 #[derive(Serialize, Deserialize)]
 struct Config {
@@ -123,8 +87,8 @@ impl Default for Config {
 const DEFAULT_CONFIG: &str = r#"console = false
 plugins_folder_name = "cardamom"
 
-# 0 Off | 1 Error | 2 Warn | 3 Info | 4 Debug | 5 Trace
-log_level = 3
+# OFF | ERROR | WARN | INFO | DEBUG | TRACE
+log_level = "INFO"
 "#;
 
 fn create_default_config(path: impl AsRef<Path>) -> Result<()> {
@@ -137,12 +101,7 @@ fn create_default_config(path: impl AsRef<Path>) -> Result<()> {
 }
 
 fn enable_console(log_level: LogLevel) {
-    tracing_subscriber::fmt()
-        .without_time()
-        .with_ansi(false)
-        .with_max_level(log_level)
-        .init();
-
+    set_max_level(log_level);
     unsafe {
         if let Err(e) = AllocConsole() {
             debug!("Error allocating console: {e}");
