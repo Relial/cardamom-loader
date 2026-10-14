@@ -179,7 +179,7 @@ fn print_log_impl(
     level: LogLevel,
     target: &str,
 ) -> std::io::Result<()> {
-    write!(buf, "{level:>5}")?;
+    write!(buf, "{level:<5}")?;
     write!(buf, " {target}:")?;
     writeln!(buf, " {args}")?;
     let stream = std::io::stdout();
