@@ -4,6 +4,7 @@ use std::{
     fs::File,
     io::Write,
     path::{Path, PathBuf},
+    time::SystemTime,
 };
 
 use anyhow::{Context, Result, anyhow};
@@ -39,6 +40,8 @@ const OVERRIDE_DLL_NAME: &str = cfg_select! {
     feature = "version" => "version_c.dll",
     _ => compile_error("Choose one of the features"),
 };
+
+const SECS_SINCE_LOAD_MEANS_NOT_ALREADY_LOADED: u64 = 5;
 
 #[allow(non_snake_case)]
 mod exports;
@@ -217,19 +220,36 @@ fn set_env_log_level(log_level: LogLevel) {
     }
 }
 
-fn set_env_loaded() {
+fn get_timestamp_now() -> u64 {
+    SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or_default()
+}
+
+fn set_env_loaded_time() {
+    let timestamp = get_timestamp_now();
     unsafe {
-        set_var("CARDAMOM_LOADED", "");
+        set_var("CARDAMOM_LOADED", timestamp.to_string());
     }
 }
 
-fn get_env_loaded() -> bool {
-    var_os("CARDAMOM_LOADED").is_some()
+fn is_already_loaded() -> bool {
+    var_os("CARDAMOM_LOADED")
+        .and_then(|s| s.to_string_lossy().parse().ok())
+        .map(|loaded_timestamp| {
+            let now_timestamp = get_timestamp_now();
+            now_timestamp.saturating_sub(loaded_timestamp)
+                < SECS_SINCE_LOAD_MEANS_NOT_ALREADY_LOADED
+        })
+        .unwrap_or_default()
 }
 
 fn main() {
-    let already_loaded = get_env_loaded();
-    set_env_loaded();
+    let already_loaded = is_already_loaded();
+    if !already_loaded {
+        set_env_loaded_time();
+    }
 
     match get_exe_dir() {
         Ok(exe_dir) => {
