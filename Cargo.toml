@@ -20,9 +20,9 @@ default = []
 dsound = []
 
 [dependencies]
-anyhow = "1.0.103"
-serde = { version = "1.0.228", features = ["derive"] }
-toml = "1.1.2"
+anyhow = "1.0.105"
+serde = { version = "1.0.230", features = ["derive"] }
+toml = "1.2.3"
 windows = { version = "0.62.2", features = [
     "Win32_UI_WindowsAndMessaging",
     "Win32_System_SystemServices",
