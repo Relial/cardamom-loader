@@ -16,8 +16,10 @@ codegen-units = 1
 debug = false
 
 [features]
-default = []
+default = ["dinput"]
+dinput = []
 dsound = []
+version = []
 
 [dependencies]
 anyhow = "1.0.105"

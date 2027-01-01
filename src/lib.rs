@@ -27,13 +27,17 @@ use windows::{
 use crate::logging::{LogLevel, debug, error, info, set_max_level, warn};
 
 const DLL_NAME: &str = cfg_select! {
+    feature = "dinput" => "dinput8.dll",
     feature = "dsound" => "dsound.dll",
-    _ => "dinput8.dll",
+    feature = "version" => "version.dll",
+    _ => compile_error!("Choose one of the features"),
 };
 
 const OVERRIDE_DLL_NAME: &str = cfg_select! {
+    feature = "dinput" => "dinput8_c.dll",
     feature = "dsound" => "dsound_c.dll",
-    _ => "dinput8_c.dll",
+    feature = "version" => "version_c.dll",
+    _ => compile_error("Choose one of the features"),
 };
 
 #[allow(non_snake_case)]
